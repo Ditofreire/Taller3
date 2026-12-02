@@ -11,16 +11,16 @@ module detector_personas (
 );
 
     typedef enum logic [1:0] {
-        INICIO   = 2'b00,
-        VIO_A    = 2'b01,
-        VIO_B    = 2'b10,
-        LIBERAR  = 2'b11
+        INICIO   = 2'b00,  //Reposo
+        VIO_A    = 2'b01, //Abriendo
+        VIO_B    = 2'b10,  //Abierta
+        LIBERAR  = 2'b11  //Cerrando
     } estado_t;
 
     estado_t estado, siguiente_estado;
     logic pulso_entrada, pulso_salida;
 
-    // A antes que B significa entrada. B antes que A significa salida.
+    // A antes que B significa entrada. B antes que A significa salida. && es un AND logico
     assign pulso_entrada = (estado == VIO_A) && B;
     assign pulso_salida  = (estado == VIO_B) && A;
 
