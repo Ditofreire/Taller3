@@ -1,5 +1,5 @@
 `timescale 1ns / 1ps
-
+//16 espacios 8 bits
 module ram_asincrona_16x8 (
     input  logic       ce,
     input  logic       we,
