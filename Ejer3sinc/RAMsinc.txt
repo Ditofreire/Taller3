@@ -1,0 +1,22 @@
+`timescale 1ns / 1ps
+
+module ram_sincrona_16x8 (
+    input  logic       clk,
+    input  logic       we,
+    input  logic [3:0] addr,
+    input  logic [7:0] din,
+    output logic [7:0] dout
+);
+
+    logic [7:0] ram [0:15];
+
+    // Lectura y escritura en el flanco ascendente.
+    // Si coinciden, dout recibe el dato anterior de la direccion.
+    always_ff @(posedge clk) begin
+        dout <= ram[addr];
+
+        if (we)
+            ram[addr] <= din;
+    end
+
+endmodule

@@ -1,0 +1,28 @@
+`timescale 1ns / 1ps
+
+module ram_asincrona_16x8 (
+    input  logic       ce,
+    input  logic       we,
+    input  logic       oe,
+    input  logic [3:0] addr,
+    input  logic [7:0] din,
+    output wire  [7:0] dout
+);
+
+    logic [7:0] ram [0:15];
+
+    // Cada palabra conserva su dato al deshabilitar su escritura.
+    // No se usa reloj: la escritura es sensible al nivel de ce y we.
+    for (genvar i = 0; i < 16; i++) begin : PALABRA
+        localparam logic [3:0] DIRECCION = i;
+
+        always_latch begin
+            if (ce && we && (addr == DIRECCION))
+                ram[i] <= din;
+        end
+    end
+
+    // Lectura combinacional. La salida queda deshabilitada durante escritura.
+    assign dout = (ce && oe && !we) ? ram[addr] : 8'bz;
+
+endmodule

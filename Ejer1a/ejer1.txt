@@ -1,0 +1,61 @@
+`timescale 1ns / 1ps
+
+module puerta_moore (
+    input  logic clk,
+    input  logic reset,
+    input  logic A,
+    input  logic B,
+    output logic M
+);
+
+    typedef enum logic [1:0] {
+        CERRADA  = 2'b00,
+        ABRIENDO = 2'b01,
+        ABIERTA  = 2'b11,
+        CERRANDO = 2'b10
+    } estado_t;
+
+    estado_t estado, siguiente_estado;
+    logic presencia;
+
+    assign presencia = A | B;
+
+    // Registro de estado. Reset activo en alto y asincrono.
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset)
+            estado <= CERRADA;
+        else
+            estado <= siguiente_estado;
+    end
+
+    // Logica de transicion.
+    always_comb begin
+        siguiente_estado = CERRADA;
+
+        case (estado)
+            CERRADA: begin
+                if (presencia)
+                    siguiente_estado = ABRIENDO;
+                else
+                    siguiente_estado = CERRADA;
+            end
+
+            ABRIENDO: siguiente_estado = ABIERTA;
+
+            ABIERTA: begin
+                if (presencia)
+                    siguiente_estado = ABIERTA;
+                else
+                    siguiente_estado = CERRANDO;
+            end
+
+            CERRANDO: siguiente_estado = CERRADA;
+
+            default: siguiente_estado = CERRADA;
+        endcase
+    end
+
+    // Salida Moore: depende solo del estado actual.
+    assign M = (estado == ABRIENDO) | (estado == CERRANDO);
+
+endmodule

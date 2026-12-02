@@ -1,0 +1,127 @@
+`timescale 1ns / 1ps
+
+// Detecta el orden de los sensores y cuenta una sola vez por recorrido.
+module detector_personas (
+    input  logic       clk,
+    input  logic       reset,
+    input  logic       A,
+    input  logic       B,
+    output logic [2:0] entradas,
+    output logic [2:0] salidas
+);
+
+    typedef enum logic [1:0] {
+        INICIO   = 2'b00,
+        VIO_A    = 2'b01,
+        VIO_B    = 2'b10,
+        LIBERAR  = 2'b11
+    } estado_t;
+
+    estado_t estado, siguiente_estado;
+    logic pulso_entrada, pulso_salida;
+
+    // A antes que B significa entrada. B antes que A significa salida.
+    assign pulso_entrada = (estado == VIO_A) && B;
+    assign pulso_salida  = (estado == VIO_B) && A;
+
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            estado   <= INICIO;
+            entradas <= 3'd0;
+            salidas  <= 3'd0;
+        end else begin
+            estado <= siguiente_estado;
+
+            if (pulso_entrada)
+                entradas <= entradas + 3'd1;
+
+            if (pulso_salida)
+                salidas <= salidas + 3'd1;
+        end
+    end
+
+    always_comb begin
+        siguiente_estado = INICIO;
+
+        case (estado)
+            INICIO: begin
+                if (A && B)
+                    siguiente_estado = LIBERAR;
+                else if (A)
+                    siguiente_estado = VIO_A;
+                else if (B)
+                    siguiente_estado = VIO_B;
+                else
+                    siguiente_estado = INICIO;
+            end
+
+            VIO_A: begin
+                if (B)
+                    siguiente_estado = LIBERAR;
+                else
+                    siguiente_estado = VIO_A;
+            end
+
+            VIO_B: begin
+                if (A)
+                    siguiente_estado = LIBERAR;
+                else
+                    siguiente_estado = VIO_B;
+            end
+
+            LIBERAR: begin
+                if (!A && !B)
+                    siguiente_estado = INICIO;
+                else
+                    siguiente_estado = LIBERAR;
+            end
+
+            default: siguiente_estado = INICIO;
+        endcase
+    end
+
+endmodule
+
+// Variante que amplía la puerta Moore del ejercicio 1A.
+module puerta_conteo_moore (
+    input  logic       clk,
+    input  logic       reset,
+    input  logic       A,
+    input  logic       B,
+    output logic       M,
+    output logic [2:0] entradas,
+    output logic [2:0] salidas
+);
+
+    puerta_moore U_PUERTA (
+        .clk(clk), .reset(reset), .A(A), .B(B), .M(M)
+    );
+
+    detector_personas U_CONTEO (
+        .clk(clk), .reset(reset), .A(A), .B(B),
+        .entradas(entradas), .salidas(salidas)
+    );
+
+endmodule
+
+// Variante que amplía la puerta Mealy del ejercicio 1B.
+module puerta_conteo_mealy (
+    input  logic       clk,
+    input  logic       reset,
+    input  logic       A,
+    input  logic       B,
+    output logic       M,
+    output logic [2:0] entradas,
+    output logic [2:0] salidas
+);
+
+    puerta_mealy U_PUERTA (
+        .clk(clk), .reset(reset), .A(A), .B(B), .M(M)
+    );
+
+    detector_personas U_CONTEO (
+        .clk(clk), .reset(reset), .A(A), .B(B),
+        .entradas(entradas), .salidas(salidas)
+    );
+
+endmodule

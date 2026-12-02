@@ -1,0 +1,110 @@
+`timescale 1ns / 1ps
+
+module barrido_tres_displays #(
+    parameter integer CLK_HZ       = 100_000_000,
+    parameter integer TURNOS_HZ     = 600,
+    parameter bit     ANODO_COMUN   = 1'b0
+) (
+    input  logic       clk,
+    input  logic       reset,
+    output logic [6:0] segmentos, // Orden: a b c d e f g
+    output logic [2:0] digitos    // Orden: display 2, 1, 0
+);
+
+    localparam integer CICLOS_POR_TURNO = CLK_HZ / TURNOS_HZ;
+    localparam integer BITS_CONTADOR =
+        (CICLOS_POR_TURNO > 1) ? $clog2(CICLOS_POR_TURNO) : 1;
+
+    logic [BITS_CONTADOR-1:0] contador;
+    logic [1:0] indice;
+    logic [3:0] memoria [0:2];
+    logic [3:0] valor;
+    logic [6:0] segmentos_encendidos;
+    logic [2:0] seleccion;
+
+    // Tres valores de ejemplo guardados antes del barrido.
+    // Cambiar estos datos para mostrar otros tres numeros hexadecimales.
+    initial begin
+        memoria[0] = 4'h1;
+        memoria[1] = 4'h2;
+        memoria[2] = 4'h3;
+    end
+
+    // Un pulso de habilitacion cada CICLOS_POR_TURNO ciclos de clk.
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            contador <= '0;
+            indice   <= 2'd0;
+        end else if (contador == CICLOS_POR_TURNO - 1) begin
+            contador <= '0;
+
+            if (indice == 2'd2)
+                indice <= 2'd0;
+            else
+                indice <= indice + 2'd1;
+        end else begin
+            contador <= contador + 1'b1;
+        end
+    end
+
+    // El indice selecciona el dato y el display del mismo turno.
+    always_comb begin
+        valor     = 4'h0;
+        seleccion = 3'b001;
+
+        case (indice)
+            2'd0: begin
+                valor     = memoria[0];
+                seleccion = 3'b001;
+            end
+            2'd1: begin
+                valor     = memoria[1];
+                seleccion = 3'b010;
+            end
+            2'd2: begin
+                valor     = memoria[2];
+                seleccion = 3'b100;
+            end
+            default: begin
+                valor     = memoria[0];
+                seleccion = 3'b001;
+            end
+        endcase
+    end
+
+    // 1 indica segmento encendido en la representacion interna.
+    always_comb begin
+        case (valor)
+            4'h0: segmentos_encendidos = 7'b1111110;
+            4'h1: segmentos_encendidos = 7'b0110000;
+            4'h2: segmentos_encendidos = 7'b1101101;
+            4'h3: segmentos_encendidos = 7'b1111001;
+            4'h4: segmentos_encendidos = 7'b0110011;
+            4'h5: segmentos_encendidos = 7'b1011011;
+            4'h6: segmentos_encendidos = 7'b1011111;
+            4'h7: segmentos_encendidos = 7'b1110000;
+            4'h8: segmentos_encendidos = 7'b1111111;
+            4'h9: segmentos_encendidos = 7'b1111011;
+            4'hA: segmentos_encendidos = 7'b1110111;
+            4'hB: segmentos_encendidos = 7'b0011111;
+            4'hC: segmentos_encendidos = 7'b1001110;
+            4'hD: segmentos_encendidos = 7'b0111101;
+            4'hE: segmentos_encendidos = 7'b1001111;
+            4'hF: segmentos_encendidos = 7'b1000111;
+            default: segmentos_encendidos = 7'b0000000;
+        endcase
+    end
+
+    // Catodo comun: segmentos altos y comun bajo.
+    // Anodo comun: segmentos bajos y comun alto.
+    always_comb begin
+        if (ANODO_COMUN) begin
+            segmentos = ~segmentos_encendidos;
+            digitos    = seleccion;
+        end else begin
+            segmentos = segmentos_encendidos;
+            digitos    = ~seleccion;
+        end
+    end
+
+endmodule
